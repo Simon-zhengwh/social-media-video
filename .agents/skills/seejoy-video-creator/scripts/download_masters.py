@@ -10,8 +10,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-import httpx
-
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
@@ -40,14 +38,7 @@ def download_master(clip: Dict[str, Any], masters_dir: Path, timeout: float = 18
     if dest.is_file() and dest.stat().st_size > 10_000:
         return dest
 
-    tmp = dest.with_suffix(".part")
-    with httpx.stream("GET", str(url), follow_redirects=True, timeout=timeout) as resp:
-        resp.raise_for_status()
-        with tmp.open("wb") as f:
-            for chunk in resp.iter_bytes(chunk_size=262144):
-                f.write(chunk)
-    tmp.replace(dest)
-    return dest
+    return C.stream_download_with_proxy_fallback(str(url), dest, timeout=timeout, chunk_size=262144)
 
 
 def main() -> int:

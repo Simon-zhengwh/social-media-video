@@ -174,6 +174,96 @@ def build_video_clips_search_url(base_url: str) -> str:
     return f"{base_url.rstrip('/')}{VIDEO_CLIPS_SEARCH_PATH}"
 
 
+def should_force_system_proxy() -> bool:
+    """Return True when VIDEO_HTTP_USE_PROXY explicitly forces system proxy (trust_env=True)."""
+    val = (get_env("VIDEO_HTTP_USE_PROXY") or "").strip().lower()
+    return val in ("1", "true", "yes", "on")
+
+
+def request_with_proxy_fallback(
+    method: str,
+    url: str,
+    *,
+    headers: Optional[Dict[str, str]] = None,
+    json: Any = None,
+    params: Any = None,
+    timeout: float = 30.0,
+    follow_redirects: bool = True,
+) -> Any:
+    """Send an HTTP request preferring direct (trust_env=False), falling back to system proxy on connect/timeout errors."""
+    import httpx
+
+    if should_force_system_proxy():
+        with httpx.Client(trust_env=True, follow_redirects=follow_redirects, timeout=timeout) as client:
+            return client.request(method, url, headers=headers, json=json, params=params)
+
+    try:
+        with httpx.Client(trust_env=False, follow_redirects=follow_redirects, timeout=timeout) as client:
+            return client.request(method, url, headers=headers, json=json, params=params)
+    except (httpx.ConnectError, httpx.ConnectTimeout, httpx.TimeoutException):
+        with httpx.Client(trust_env=True, follow_redirects=follow_redirects, timeout=timeout) as client:
+            return client.request(method, url, headers=headers, json=json, params=params)
+
+
+def _stream_download_once(
+    url: str,
+    tmp_path: Path,
+    *,
+    trust_env: bool,
+    timeout: float,
+    chunk_size: int,
+    follow_redirects: bool,
+) -> None:
+    import httpx
+
+    with httpx.Client(trust_env=trust_env, follow_redirects=follow_redirects, timeout=timeout) as client:
+        with client.stream("GET", url) as resp:
+            resp.raise_for_status()
+            with tmp_path.open("wb") as f:
+                for chunk in resp.iter_bytes(chunk_size=chunk_size):
+                    f.write(chunk)
+
+
+def stream_download_with_proxy_fallback(
+    url: str,
+    dest: Path,
+    *,
+    timeout: float = 120.0,
+    chunk_size: int = 131072,
+    follow_redirects: bool = True,
+) -> Path:
+    """Stream-download a URL to dest via atomic .part rename, preferring direct with automatic proxy fallback."""
+    import httpx
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".part")
+    try:
+        if should_force_system_proxy():
+            _stream_download_once(
+                url, tmp, trust_env=True, timeout=timeout, chunk_size=chunk_size, follow_redirects=follow_redirects
+            )
+        else:
+            try:
+                _stream_download_once(
+                    url, tmp, trust_env=False, timeout=timeout, chunk_size=chunk_size, follow_redirects=follow_redirects
+                )
+            except (httpx.ConnectError, httpx.ConnectTimeout, httpx.TimeoutException):
+                if tmp.exists():
+                    tmp.unlink()
+                _stream_download_once(
+                    url, tmp, trust_env=True, timeout=timeout, chunk_size=chunk_size, follow_redirects=follow_redirects
+                )
+        tmp.replace(dest)
+        return dest
+    except Exception:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        raise
+
+
 def find_binary(name: str) -> str:
     found = shutil.which(name)
     if not found:

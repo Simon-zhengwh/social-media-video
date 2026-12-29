@@ -12,7 +12,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import httpx
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -50,13 +49,7 @@ def download_preview(clip: Dict[str, Any], cache_dir: Path, timeout: float = 60.
     if dest.is_file() and dest.stat().st_size > 1024:
         return dest, ("preview_cache" if is_preview else "media_cache")
 
-    tmp = dest.with_suffix(".part")
-    with httpx.stream("GET", str(url), follow_redirects=True, timeout=timeout) as resp:
-        resp.raise_for_status()
-        with tmp.open("wb") as f:
-            for chunk in resp.iter_bytes(chunk_size=131072):
-                f.write(chunk)
-    tmp.replace(dest)
+    C.stream_download_with_proxy_fallback(str(url), dest, timeout=timeout, chunk_size=131072)
     return dest, ("preview_540p" if is_preview else "media_fallback")
 
 

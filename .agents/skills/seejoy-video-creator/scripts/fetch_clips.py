@@ -170,15 +170,13 @@ def build_search_request(
 
 
 def fetch_from_api(base_url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
-    import httpx
-
     req_headers = {
         k: v
         for k, v in headers.items()
         if not (k.lower() == "x-video-api-key" and not str(v or "").strip())
     }
     url = C.build_video_clips_search_url(base_url)
-    resp = httpx.put(url, headers=req_headers, json=payload, timeout=timeout)
+    resp = C.request_with_proxy_fallback("PUT", url, headers=req_headers, json=payload, timeout=timeout)
     if resp.status_code != 200:
         raise RuntimeError(f"PUT {url} failed with HTTP {resp.status_code}: {resp.text[:300]}")
     return resp.json()

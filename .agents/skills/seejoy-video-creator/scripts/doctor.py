@@ -167,8 +167,6 @@ def main() -> int:
     auth_mode = "x-video-api-key attached" if api_key else "no API key (optional)"
     if args.check_api:
         try:
-            import httpx
-
             url = C.build_video_clips_search_url(base_url)
             headers = C.build_video_api_headers(merchant_id=merchant_id, api_key=api_key)
             payload = {
@@ -177,7 +175,7 @@ def main() -> int:
                 "skip": 0,
                 "limit": 1,
             }
-            resp = httpx.put(url, headers=headers, json=payload, timeout=15.0)
+            resp = C.request_with_proxy_fallback("PUT", url, headers=headers, json=payload, timeout=15.0)
             if resp.status_code == 200:
                 body = resp.json()
                 check_item(
