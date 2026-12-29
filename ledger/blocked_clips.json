@@ -1,0 +1,39 @@
+{
+  "schema_version": "seejoy.blocked_clips.v1",
+  "merchant_id": "see-joy-nyc",
+  "updated_at": "2026-12-29",
+  "policy": "Hard-block list applied automatically by fetch_clips.py even if UAT database status is still APPROVED.",
+  "blocked_clips": [
+    {
+      "clip_id": "vclip_p10b2_c7981_01",
+      "reason_code": "SJ.CRAB",
+      "reason": "UAT 漏网仿蟹柳（含红白仿蟹柳/寿司蟹棒，SEE JOY 严禁出现）",
+      "reported_date": "2026-12-28"
+    },
+    {
+      "clip_id": "vclip_seejoy3_w30_sj3_30_10_dbae36_01",
+      "reason_code": "SJ.CRAB",
+      "reason": "UAT 漏网仿蟹柳（含红白仿蟹柳/寿司蟹棒，SEE JOY 严禁出现）",
+      "reported_date": "2026-12-28"
+    },
+    {
+      "clip_id": "vclip_seejoy3_w09_sj3_09_01_60f057_01",
+      "reason_code": "SJ.CRAB",
+      "reason": "UAT 漏网仿蟹柳（含红白仿蟹柳/寿司蟹棒，SEE JOY 严禁出现）",
+      "reported_date": "2026-12-28"
+    },
+    {
+      "clip_id": "vclip_p30w3_c8031_01",
+      "reason_code": "SJ.CRAB",
+      "reason": "UAT 漏网仿蟹柳（含红白仿蟹柳/寿司蟹棒，SEE JOY 严禁出现）",
+      "reported_date": "2026-12-28"
+    }
+  ],
+  "blocked_source_patterns": [
+    {
+      "pattern": "C8094",
+      "reason_code": "SJ.SET",
+      "reason": "明确 NG 源片，禁止切回"
+    }
+  ]
+}

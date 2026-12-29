@@ -1,0 +1,584 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SEE JOY 素材与创意使用台账 v1",
+  "definitions": {
+    "clip": {
+      "type": "object",
+      "required": [
+        "local_id",
+        "clip_id",
+        "clip_namespace",
+        "group_id",
+        "group_namespace",
+        "source_file",
+        "source_sha256",
+        "in_ms",
+        "out_ms"
+      ],
+      "properties": {
+        "local_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "clip_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "clip_namespace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "group_namespace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "source_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "out_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "working_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeline_in_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeline_out_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "clip_id": {
+                  "type": "null"
+                },
+                "clip_namespace": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "clip_id": {
+                  "type": "string"
+                },
+                "clip_namespace": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "group_id": {
+                  "type": "null"
+                },
+                "group_namespace": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "group_id": {
+                  "type": "string"
+                },
+                "group_namespace": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "in_ms": {
+                  "type": "integer"
+                },
+                "out_ms": {
+                  "type": "integer"
+                }
+              }
+            },
+            {
+              "properties": {
+                "in_ms": {
+                  "type": "null"
+                },
+                "out_ms": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "record_id",
+        "state",
+        "platform",
+        "published_date",
+        "creative_id",
+        "creative_summary",
+        "signature_edits",
+        "clips",
+        "mapping",
+        "basis",
+        "evidence"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "published",
+            "rendered",
+            "reserved",
+            "released"
+          ]
+        },
+        "platform": {
+          "enum": [
+            "TikTok",
+            "Reels",
+            null
+          ]
+        },
+        "published_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "creative_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "creative_summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature_edits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "clips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/clip"
+          }
+        },
+        "mapping": {
+          "enum": [
+            "unknown",
+            "partial",
+            "timeline",
+            "layer_envelope"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_date_local": {
+          "type": "string",
+          "format": "date"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "planned_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review_only": {
+          "type": "boolean"
+        },
+        "reserved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "released_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "source_record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "answer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "key_visual": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "published"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "platform",
+              "published_date"
+            ],
+            "properties": {
+              "platform": {
+                "enum": [
+                  "TikTok",
+                  "Reels"
+                ]
+              },
+              "published_date": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "rendered"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "artifact_sha256",
+              "artifact",
+              "published_date"
+            ],
+            "properties": {
+              "artifact_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "artifact": {
+                "type": "string",
+                "minLength": 1
+              },
+              "published_date": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "reserved"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "creative_id",
+              "platform",
+              "planned_date",
+              "reserved_at",
+              "revision",
+              "published_date"
+            ],
+            "properties": {
+              "creative_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "platform": {
+                "enum": [
+                  "TikTok",
+                  "Reels"
+                ]
+              },
+              "planned_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "reserved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "published_date": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "released"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "released_at",
+              "source_record_id",
+              "published_date"
+            ],
+            "properties": {
+              "released_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source_record_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "published_date": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mapping": {
+                "const": "timeline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "clips": {
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "in_ms",
+                    "out_ms"
+                  ],
+                  "properties": {
+                    "in_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "out_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "schema_version",
+    "merchant_id",
+    "as_of",
+    "publication_timezone",
+    "coverage",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "seejoy.used.v1"
+    },
+    "merchant_id": {
+      "const": "see-joy-nyc"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "publication_timezone": {
+      "const": "America/New_York"
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "published_from",
+        "published_through",
+        "all_accounts",
+        "reservations_complete",
+        "source_mapping_complete",
+        "history_complete",
+        "review_required",
+        "notes"
+      ],
+      "properties": {
+        "published_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "published_through": {
+          "type": "string",
+          "format": "date"
+        },
+        "all_accounts": {
+          "type": "boolean"
+        },
+        "reservations_complete": {
+          "type": "boolean"
+        },
+        "source_mapping_complete": {
+          "type": "boolean"
+        },
+        "history_complete": {
+          "type": "boolean"
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reserved_through": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/record"
+      }
+    },
+    "stats": {
+      "type": "object"
+    }
+  }
+}

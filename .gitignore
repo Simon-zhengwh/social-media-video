@@ -1,0 +1,31 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Local media caches, working files & rendered outputs (never commit videos!)
+.cache/
+outputs/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.m4a
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+.vscode/
+.idea/

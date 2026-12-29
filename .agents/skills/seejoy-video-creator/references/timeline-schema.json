@@ -1,0 +1,329 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SEE JOY Render Timeline Schema v1",
+  "description": "Data-driven input specification for render_seejoy.py and verify_and_sheet.py.",
+  "type": "object",
+  "required": ["episode", "platform", "shots", "text_cards", "bgm", "outro"],
+  "properties": {
+    "episode": {
+      "type": "string",
+      "description": "Unique episode slug, e.g. '2026-12-29_midtown_pov'"
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable episode title"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["Reels", "TikTok"]
+    },
+    "playstyle": {
+      "type": "string",
+      "enum": ["pov_lifestyle", "crowd_buffet", "daily_dishes", "visual_gimmick", "holiday_festive"]
+    },
+    "style_mode": {
+      "type": "string",
+      "enum": ["standard", "cinematic_ambient"],
+      "default": "standard",
+      "description": "standard requires 4-6 subtitle cards and <=4.5s max body gap; cinematic_ambient allows 2-3 cards."
+    },
+    "canvas": {
+      "type": "array",
+      "items": { "type": "integer" },
+      "minItems": 2,
+      "maxItems": 2,
+      "default": [1080, 1920]
+    },
+    "fps": {
+      "type": "integer",
+      "const": 30,
+      "default": 30
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "source_path", "src_in", "duration_sec"],
+        "properties": {
+          "id": { "type": "string" },
+          "clip_id": { "type": ["string", "null"] },
+          "media_id": { "type": ["string", "null"] },
+          "group_id": { "type": ["string", "null"] },
+          "source_path": {
+            "type": "string",
+            "description": "Relative path from repo root (e.g. .cache/masters/xxx.mp4) or temp path; never hardcode machine paths in committed docs."
+          },
+          "src_in": { "type": "number", "minimum": 0 },
+          "duration_sec": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Output duration of this shot on the 30fps timeline. Note: the final shot must include the 2.30s outro tail!"
+          },
+          "speed": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.4,
+            "maximum": 4.0,
+            "description": "Default 1.0. Values < 0.95 (slow-mo) are REJECTED unless ffprobe source fps >= 50."
+          },
+          "crop_mode": {
+            "type": "string",
+            "enum": ["center_fill", "custom_box"],
+            "default": "center_fill"
+          },
+          "crop_x_bias": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "default": 0.5,
+            "description": "Horizontal crop anchor when cropping landscape/wider frames to 9:16 (0.0=left, 0.5=center, 1.0=right)."
+          },
+          "crop_box": {
+            "type": ["array", "null"],
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Optional explicit [x0, y0, x1, y1] in rotated source pixel coordinates."
+          },
+          "zoom": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2,
+            "default": [1.0, 1.0],
+            "description": "[start_zoom, end_zoom], e.g. [1.0, 1.03] gentle push or [1.6, 1.0] opening pull-back."
+          },
+          "grade": {
+            "type": "string",
+            "enum": ["natural_warm", "neutral", "holiday_warm"],
+            "default": "natural_warm"
+          },
+          "auto_face_blur": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional OpenCV Haar/frontal-face helper with soft cosine-feathered ellipse blur. Always verify visually!"
+          },
+          "face_blur_regions": {
+            "type": "array",
+            "description": "Explicit soft-ellipse face blur tracks in output 1080x1920 pixel coordinates.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "w": { "type": "number" },
+                "h": { "type": "number" },
+                "keyframes": {
+                  "type": "array",
+                  "description": "Optional time-interpolated keyframes: [{t, x, y, w, h}] where t is seconds from shot start.",
+                  "items": {
+                    "type": "object",
+                    "required": ["t", "x", "y", "w", "h"],
+                    "properties": {
+                      "t": { "type": "number" },
+                      "x": { "type": "number" },
+                      "y": { "type": "number" },
+                      "w": { "type": "number" },
+                      "h": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Recommended 1-2 minimalist transitions per 15s reel.",
+      "items": {
+        "type": "object",
+        "required": ["after_shot_index", "type"],
+        "properties": {
+          "after_shot_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0-based index of the outgoing shot; transition straddles the cut between shot[i] and shot[i+1]."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["warm_gold_light_leak", "rose_gold_light_leak", "motion_blur_push"]
+          },
+          "duration_frames": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 10,
+            "default": 8
+          },
+          "peak_alpha": {
+            "type": "number",
+            "minimum": 0.15,
+            "maximum": 0.42,
+            "default": 0.36
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["right", "left"],
+            "default": "right"
+          },
+          "sfx": {
+            "type": "boolean",
+            "default": true,
+            "description": "Add subtle -18dB silky air-whoosh aligned to transition center."
+          },
+          "sfx_rel_db": {
+            "type": "number",
+            "default": -18.0
+          }
+        }
+      }
+    },
+    "text_cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "t_in", "t_out", "lines"],
+        "properties": {
+          "id": { "type": "string" },
+          "t_in": { "type": "number", "minimum": 0 },
+          "t_out": { "type": "number", "exclusiveMinimum": 0 },
+          "anchor": {
+            "type": "string",
+            "enum": ["UPPER_CENTER", "LOWER_CENTER"],
+            "default": "UPPER_CENTER"
+          },
+          "top_y": {
+            "type": "integer",
+            "description": "Optional override within safe bounds (UPPER_CENTER >= 270; LOWER_CENTER bottom <= 1460)."
+          },
+          "animation": {
+            "type": "string",
+            "enum": ["fade_rise", "pop_in"],
+            "default": "fade_rise"
+          },
+          "fade_in": { "type": "number", "default": 0.22 },
+          "fade_out": { "type": "number", "default": 0.22 },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["text"],
+              "properties": {
+                "text": { "type": "string", "minLength": 1 },
+                "style": {
+                  "type": "string",
+                  "enum": ["sans_primary", "serif_accent", "serif_bold", "serif_festive", "sans_sub"],
+                  "default": "sans_primary"
+                },
+                "size": { "type": "integer", "minimum": 40, "maximum": 110, "default": 74 },
+                "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bgm": {
+      "type": "object",
+      "required": ["track_id"],
+      "properties": {
+        "track_id": {
+          "type": "string",
+          "description": "Track id from assets/bgm/bgm_catalog.json (e.g. 'mixkit_837')."
+        },
+        "start_sec": { "type": "number", "minimum": 0, "default": 8.0 },
+        "target_lufs": { "type": "number", "default": -15.0 },
+        "fade_in_sec": { "type": "number", "default": 0.03 },
+        "fade_out_sec": { "type": "number", "default": 1.1 }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "duration_sec": { "type": "number", "default": 2.3 },
+        "blur_sigma_px": { "type": "number", "default": 16.5 },
+        "brightness_multiplier": { "type": "number", "default": 0.78 },
+        "logo_center_y": { "type": "integer", "default": 890 },
+        "logo_box_px": { "type": "integer", "default": 540 },
+        "cta_text": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Optional single-line CTA rendered cleanly below the logo (y ~ 1210), never overlapping the circular logo."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "episode": "2026-12-29_midtown_ayce_pov",
+      "title": "Midtown AYCE Hot Pot POV",
+      "platform": "Reels",
+      "playstyle": "pov_lifestyle",
+      "style_mode": "standard",
+      "canvas": [1080, 1920],
+      "fps": 30,
+      "shots": [
+        {
+          "id": "S1_hook",
+          "clip_id": "vclip_example_01",
+          "media_id": "media_01",
+          "group_id": "grp_01",
+          "source_path": ".cache/masters/example_01.mp4",
+          "src_in": 0.5,
+          "duration_sec": 3.0,
+          "speed": 1.0,
+          "zoom": [1.0, 1.03],
+          "grade": "natural_warm"
+        },
+        {
+          "id": "S2_mid",
+          "clip_id": "vclip_example_02",
+          "media_id": "media_02",
+          "group_id": "grp_02",
+          "source_path": ".cache/masters/example_02.mp4",
+          "src_in": 1.0,
+          "duration_sec": 4.0,
+          "speed": 1.0,
+          "face_blur_regions": [
+            { "label": "bg_diner", "x": 420, "y": 540, "w": 90, "h": 110 }
+          ]
+        },
+        {
+          "id": "S3_finale_outro",
+          "clip_id": "vclip_example_03",
+          "media_id": "media_03",
+          "group_id": "grp_03",
+          "source_path": ".cache/masters/example_03.mp4",
+          "src_in": 0.2,
+          "duration_sec": 5.0,
+          "speed": 1.0
+        }
+      ],
+      "transitions": [
+        { "after_shot_index": 0, "type": "motion_blur_push", "duration_frames": 6, "direction": "right", "sfx": false },
+        { "after_shot_index": 1, "type": "warm_gold_light_leak", "duration_frames": 8, "peak_alpha": 0.36, "sfx": true }
+      ],
+      "text_cards": [
+        {
+          "id": "T1",
+          "t_in": 0.1,
+          "t_out": 2.4,
+          "anchor": "UPPER_CENTER",
+          "lines": [
+            { "text": "One pot per person.", "style": "sans_primary", "size": 74 },
+            { "text": "Every craving covered.", "style": "serif_accent", "size": 70 }
+          ]
+        }
+      ],
+      "bgm": { "track_id": "mixkit_837", "start_sec": 8.067, "target_lufs": -15.0 },
+      "outro": { "enabled": true, "duration_sec": 2.3, "cta_text": "Save this for hot pot night." }
+    }
+  ]
+}

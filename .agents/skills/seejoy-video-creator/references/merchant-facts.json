@@ -1,0 +1,243 @@
+{
+  "schema_version": "seejoy.merchant_facts.v2",
+  "merchant_id": "see-joy-nyc",
+  "brand_name": {
+    "en": "SEE JOY",
+    "zh": "喜聚",
+    "full_zh": "喜聚时令鲜火锅"
+  },
+  "branch_key": "manhattan-midtown",
+  "timezone": "America/New_York",
+  "updated_at": "2026-12-29",
+  "social_handles": {
+    "instagram": "@seejoyhotpotnyc",
+    "tiktok": "@seejoyhotpotnyc",
+    "website": "https://www.seejoyny.com/"
+  },
+  "video_spec": {
+    "canvas_px": [1080, 1920],
+    "fps": 30,
+    "color_space": "bt709",
+    "safe_rect_xyxy": [87, 269, 907, 1460],
+    "center_x_px": 540,
+    "max_text_width_at_center_px": 680,
+    "upper_center_y_px": [320, 360],
+    "lower_center_y_px": [1280, 1320],
+    "colors": {
+      "text_primary": "#FFF8E0",
+      "text_primary_alt": "#FFFBEC",
+      "text_accent": "#FFD974",
+      "text_accent_alt": "#F5ECC6",
+      "shadow_hex": "#170B04",
+      "outro_end_bg": "#0C0B0D",
+      "stroke_px": 0
+    },
+    "logo": {
+      "relative_path": "assets/logo/SEEJOY_White.png",
+      "sha256": "d03004fc92d79cac47101ebe4642a17e8f4487e08d9829ab1233bf7cef2afaa3",
+      "outro_duration_sec": 2.3,
+      "outro_logo_center_px": [540, 890],
+      "outro_logo_box_px": 540
+    },
+    "audio": {
+      "target_lufs": -15.0,
+      "lufs_tolerance": 1.0,
+      "max_true_peak_dbtp": -1.0,
+      "dual_master_required": true
+    }
+  },
+  "face_compliance": {
+    "policy_revision": "2026-12-28",
+    "tier_1_authorized_models": [
+      {
+        "id": "model_male_black_tee",
+        "description": "Black short-sleeve tee, short black hair young male model",
+        "reference_image": "assets/authorized_models/model_male_black_tee.jpg",
+        "action": "allow_clear"
+      },
+      {
+        "id": "model_female_plaid_shawl",
+        "description": "White long-sleeve top with grey-white plaid shawl, long black hair young female model",
+        "reference_image": "assets/authorized_models/model_female_plaid_shawl.jpg",
+        "action": "allow_clear"
+      }
+    ],
+    "tier_2_uniformed_staff": {
+      "action": "skip_or_exclude_phase1",
+      "includes_chef_du": true,
+      "note": "No real uniformed staff faces on camera (including Chef Du in phase 1). Hands-only without faces is allowed."
+    },
+    "tier_3_other_people": {
+      "action": "soft_elliptical_gaussian_blur",
+      "note": "All unauthorized diners, bystanders, children, and reflections must be soft-ellipse blurred or cropped/replaced."
+    }
+  },
+  "publishable_prices": [],
+  "facts": [
+    {
+      "fact_id": "SJ.01",
+      "status": "use",
+      "zh": "喜聚 · 纽约曼哈顿中城自助火锅",
+      "en": "SEE JOY · All-you-can-eat hot pot in Midtown Manhattan",
+      "condition": "AYCE 可写，不延伸到所有饮品、加点、无时限或含税费"
+    },
+    {
+      "fact_id": "SJ.02",
+      "status": "use",
+      "zh": "纽约中城门店",
+      "en": "119 W 31st St, New York, NY 10001",
+      "condition": "仅用于已审认门信息或配文，片尾落版默认不强压地址；严禁进入小红书"
+    },
+    {
+      "fact_id": "SJ.03",
+      "status": "use",
+      "zh": "一人一锅，可以一个人来",
+      "en": "One pot per person.",
+      "condition": "须配真实在用的个人锅位画面"
+    },
+    {
+      "fact_id": "SJ.04",
+      "status": "use",
+      "zh": "自己取食材、调蘸料",
+      "en": "Pick your ingredients. Mix your own sauce.",
+      "condition": "取菜和拌料动作与文案一一对应"
+    },
+    {
+      "fact_id": "SJ.05",
+      "status": "match",
+      "zh": "番茄锅底",
+      "en": "Tomato broth",
+      "condition": "仅在有明确视觉/台签依据时使用，不能仅凭红色推断"
+    },
+    {
+      "fact_id": "SJ.06",
+      "status": "match",
+      "zh": "菌菇锅底",
+      "en": "Mushroom broth",
+      "condition": "仅在有明确依据时使用"
+    },
+    {
+      "fact_id": "SJ.07",
+      "status": "match",
+      "zh": "经典锅底 / 辣味锅底",
+      "en": "Classic broth / Spicy broth",
+      "condition": "只写大类，不擅自臆测具体川味麻辣配方或辣度等级"
+    },
+    {
+      "fact_id": "SJ.08",
+      "status": "match",
+      "zh": "薄切肉、海鲜、鱼丸、饺子",
+      "en": "Thinly sliced meat / Seafood / Fish balls / Dumplings",
+      "condition": "大类描述，禁止擅自推断和牛/等级/部位/手切工艺"
+    },
+    {
+      "fact_id": "SJ.09",
+      "status": "match",
+      "zh": "叶菜、豆腐、面条",
+      "en": "Leafy greens / Tofu / Noodles",
+      "condition": "类别用语，不保证每日必有"
+    },
+    {
+      "fact_id": "SJ.10",
+      "status": "match",
+      "zh": "寿司卷、甜品杯、切块蛋糕",
+      "en": "Sushi rolls / Dessert cups / Cake slices",
+      "condition": "仅写画面实拍物；寿司严查零仿蟹柳；甜点不凭颜色臆测口味"
+    },
+    {
+      "fact_id": "SJ.12",
+      "status": "expired",
+      "zh": "会员优惠 USD 49.99",
+      "en": null,
+      "condition": "已过期（至 2026-09-30），严禁上屏"
+    },
+    {
+      "fact_id": "SJ.13",
+      "status": "hold",
+      "zh": "USD 56.99 原价 / 儿童优惠 / 生日折扣",
+      "en": null,
+      "condition": "无当期书面价格真值，严禁写入视频字幕或口播"
+    },
+    {
+      "fact_id": "SJ.14",
+      "status": "hold",
+      "zh": "锅底/小料/饮料是否全包、税费、时限、夜宵、团餐、免排队",
+      "en": null,
+      "condition": "未经当期运营书面确认，严禁承诺"
+    },
+    {
+      "fact_id": "SJ.D01",
+      "status": "match",
+      "zh": "芝士或奶盖奶茶常规款",
+      "en": "Cream-Top Milk Tea",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D02",
+      "status": "match",
+      "zh": "桃桃心动",
+      "en": "Peach Green Tea",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D03",
+      "status": "match",
+      "zh": "桂花柠檬乌龙茶",
+      "en": "Osmanthus Lemon Oolong Tea",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D04",
+      "status": "match",
+      "zh": "苹果大红袍",
+      "en": "Apple Da Hong Pao Tea",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D05",
+      "status": "match",
+      "zh": "招牌抹茶椰椰",
+      "en": "Signature Matcha Cream Coconut",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D06",
+      "status": "match",
+      "zh": "羽衣甘蓝黄瓜柠檬水",
+      "en": "Kale Cucumber Lemon Water",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D07",
+      "status": "match",
+      "zh": "冰川蓝椰",
+      "en": "Glacier Blue Coconut",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    },
+    {
+      "fact_id": "SJ.D08",
+      "status": "match",
+      "zh": "抹茶芝士火龙果椰子",
+      "en": "Matcha Cheese Dragon Fruit Coconut",
+      "condition": "核对实物后使用，不推断包含在 AYCE"
+    }
+  ],
+  "visual_restrictions": [
+    "SJ.CRAB: 严禁螃蟹腿、雪蟹腿、蟹棒及寿司内仿蟹柳（含背景与边角）",
+    "SJ.EMPTY: 严禁空厅、空桌、空卡座、空吧凳、未上锅的空黑电磁炉口",
+    "SJ.STAFF: 一期严禁真实门店员工正侧脸入画（含杜师傅）",
+    "SJ.THIN: 严禁稀疏残盘、空白大墙、假动作、无关竞品罐装饮料",
+    "SJ.SET: 严禁试机收机、明显失焦、穿帮器材、C8094 NG 原片、HLG 未转 SDR 泛白",
+    "SJ.WATERMARK: 严禁右上角常驻小 Logo、硬顶黑条、原片水印、字幕粗黑描边"
+  ],
+  "cta_suggestions": {
+    "Reels": [
+      "Save this for hot pot night.",
+      "Tag your Midtown hot pot crew."
+    ],
+    "TikTok": [
+      "Which plate are you grabbing first?",
+      "Would you start with meat or sushi?"
+    ]
+  }
+}
