@@ -36,8 +36,11 @@ python .agents/skills/seejoy-video-creator/scripts/doctor.py
 
 # 带视频素材接口连通性体检（免 .env 默认直连 PUT https://social-media.connexup-uat.net/api/video/clips/search）
 python .agents/skills/seejoy-video-creator/scripts/doctor.py --check-api
+
+# 一条命令自动分页拉齐线上全部 APPROVED 素材（默认每页 200 条自动翻页，无需手写 --skip；自动过滤冷却/互斥组/黑名单）
+python .agents/skills/seejoy-video-creator/scripts/fetch_clips.py --out outputs/candidates.json
 ```
-全部项显示 `[PASS]` 即可直接开剪。
+全部项显示 `[PASS]` 即可直接开剪（`fetch_clips.py` 若显式传 `--limit N` 或 `--skip K` 且不加 `--all` 则按单页请求，保持完全向后兼容）。
 
 > **零配置说明**：`.env` 与 `VIDEO_API_KEY` 均为**可选项**，平时无需配置。未创建 `.env` 时脚本默认直连 `https://social-media.connexup-uat.net` 与 SEE JOY 默认商户 ID（`f0750173-0113-464d-bb90-cbebb9c08ba7`），且不附带 `x-video-api-key` 请求头。仅当需要切换接口地址、商户 ID 或后续启用鉴权 Key 时，再执行 `cp .env.example .env` 按需覆盖（`.env` 已被 `.gitignore` 强忽略，绝不会被提交）。
 

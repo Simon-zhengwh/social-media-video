@@ -8,13 +8,18 @@ import datetime as dt
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import _common as C
+
+DEFAULT_SINGLE_PAGE_LIMIT = 100
+DEFAULT_AUTO_PAGE_SIZE = 200
+DEFAULT_MAX_PAGES = 50
+DEFAULT_MAX_ITEMS = 10000
 
 
 def load_blocklist(path: Optional[Path] = None) -> Tuple[Dict[str, str], List[Dict[str, str]]]:
@@ -169,6 +174,23 @@ def build_search_request(
     return headers, payload
 
 
+def resolve_pagination_plan(
+    skip: Optional[int],
+    limit: Optional[int],
+    fetch_all: bool,
+) -> Tuple[bool, int, int]:
+    """Resolve (auto_paginate, start_skip, page_size) with backward-compatible single-page override."""
+    explicit_pagination = (skip is not None) or (limit is not None)
+    auto_paginate = bool(fetch_all or not explicit_pagination)
+    start_skip = max(0, int(skip)) if skip is not None else 0
+    if auto_paginate:
+        raw_limit = DEFAULT_AUTO_PAGE_SIZE if limit is None else int(limit)
+    else:
+        raw_limit = DEFAULT_SINGLE_PAGE_LIMIT if limit is None else int(limit)
+    page_size = max(1, min(200, raw_limit))
+    return auto_paginate, start_skip, page_size
+
+
 def fetch_from_api(base_url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
     req_headers = {
         k: v
@@ -182,7 +204,103 @@ def fetch_from_api(base_url: str, headers: Dict[str, str], payload: Dict[str, An
     return resp.json()
 
 
-def main() -> int:
+def fetch_all_from_api(
+    base_url: str,
+    headers: Dict[str, str],
+    base_payload: Dict[str, Any],
+    *,
+    timeout: float = 30.0,
+    max_pages: int = DEFAULT_MAX_PAGES,
+    max_items: int = DEFAULT_MAX_ITEMS,
+    fetcher: Optional[Callable[[str, Dict[str, str], Dict[str, Any], float], Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Auto-paginate PUT /api/video/clips/search until all matching clips are fetched or safety cap is hit."""
+    call_api = fetcher or fetch_from_api
+    safe_max_pages = max(1, int(max_pages))
+    safe_max_items = max(1, int(max_items))
+    page_size = max(1, min(200, int(base_payload.get("limit", DEFAULT_AUTO_PAGE_SIZE))))
+    start_skip = max(0, int(base_payload.get("skip", 0)))
+
+    current_skip = start_skip
+    all_items: List[Dict[str, Any]] = []
+    seen_ids: Set[str] = set()
+    pages_fetched = 0
+    total_remote: Optional[int] = None
+    truncated = False
+    truncated_reason: Optional[str] = None
+
+    while True:
+        if pages_fetched >= safe_max_pages:
+            truncated = True
+            truncated_reason = f"max_pages_reached:{safe_max_pages}"
+            break
+        remaining_cap = safe_max_items - len(all_items)
+        if remaining_cap <= 0:
+            truncated = True
+            truncated_reason = f"max_items_reached:{safe_max_items}"
+            break
+
+        req_limit = min(page_size, remaining_cap)
+        page_payload = dict(base_payload)
+        page_payload["skip"] = current_skip
+        page_payload["limit"] = req_limit
+
+        resp = call_api(base_url, headers, page_payload, timeout)
+        pages_fetched += 1
+
+        resp_total = resp.get("total")
+        if isinstance(resp_total, int):
+            total_remote = resp_total
+
+        page_items = resp.get("items") or []
+        if not page_items:
+            break
+
+        added_this_page = 0
+        id_items_this_page = 0
+        for item in page_items:
+            cid = str(item.get("id") or item.get("clip_id") or "")
+            if cid:
+                id_items_this_page += 1
+                if cid in seen_ids:
+                    continue
+                seen_ids.add(cid)
+            all_items.append(item)
+            added_this_page += 1
+            if len(all_items) >= safe_max_items:
+                break
+
+        current_skip += len(page_items)
+
+        if id_items_this_page > 0 and added_this_page == 0:
+            truncated = True
+            truncated_reason = "duplicate_page_detected"
+            break
+
+        if total_remote is not None and current_skip >= total_remote:
+            break
+        if total_remote is None and len(page_items) < req_limit:
+            break
+
+        if len(all_items) >= safe_max_items:
+            if total_remote is None or current_skip < total_remote:
+                truncated = True
+                truncated_reason = f"max_items_reached:{safe_max_items}"
+            break
+
+    if total_remote is None:
+        total_remote = len(all_items)
+
+    return {
+        "total": total_remote,
+        "items": all_items,
+        "pages_fetched": pages_fetched,
+        "truncated": truncated,
+        "truncated_reason": truncated_reason,
+    }
+
+
+def main(argv: Optional[List[str]] = None) -> int:
     C.ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="Search SEE JOY video clips via PUT {VIDEO_API_BASE_URL}/api/video/clips/search and apply 30-day ledger + blocklist filtering."
@@ -197,14 +315,47 @@ def main() -> int:
     parser.add_argument("--media-id", default=None, help="Optional specific media_id.")
     parser.add_argument("--shot-from", default=None, help="Optional ISO-8601 shot_from filter.")
     parser.add_argument("--shot-to", default=None, help="Optional ISO-8601 shot_to filter.")
-    parser.add_argument("--skip", type=int, default=0, help="Pagination offset (default: 0).")
-    parser.add_argument("--limit", type=int, default=100, help="Page size 1..200 (default: 100).")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Auto-paginate across all pages (default when neither --limit nor --skip is specified; can be combined with --limit/--skip).",
+    )
+    parser.add_argument(
+        "--skip",
+        type=int,
+        default=None,
+        help="Pagination offset. If specified without --all, fetches a single page starting at this offset.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Page size 1..200. If specified without --all, fetches a single page (default: 200 in auto-paginate mode, 100 if only --skip is set).",
+    )
+    parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=DEFAULT_MAX_PAGES,
+        help=f"Safety cap on max pages fetched during auto-pagination (default: {DEFAULT_MAX_PAGES}).",
+    )
+    parser.add_argument(
+        "--max-items",
+        type=int,
+        default=DEFAULT_MAX_ITEMS,
+        help=f"Safety cap on max total clips fetched during auto-pagination (default: {DEFAULT_MAX_ITEMS}).",
+    )
     parser.add_argument("--cooldown-days", type=int, default=30, help="Ledger cooldown window in days (default: 30).")
     parser.add_argument("--reference-date", default=None, help="Override today's date (YYYY-MM-DD) for deterministic cooldown testing.")
     parser.add_argument("--exclude-source-files", action="store_true", help="Also exclude clips whose media_name matches a cooled source_file in ledger.")
     parser.add_argument("--mock-response", default=None, help="Path to mock JSON response file for offline testing (skips HTTP request).")
     parser.add_argument("--out", default=None, help="Output JSON file path (prints summary to stdout either way).")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    auto_paginate, start_skip, page_size = resolve_pagination_plan(
+        skip=args.skip,
+        limit=args.limit,
+        fetch_all=args.all,
+    )
 
     merchant_id = C.get_merchant_id(args.merchant_id)
     has_speech = None if args.has_speech is None else (args.has_speech == "true")
@@ -218,17 +369,35 @@ def main() -> int:
         media_id=args.media_id,
         shot_from=args.shot_from,
         shot_to=args.shot_to,
-        skip=args.skip,
-        limit=args.limit,
+        skip=start_skip,
+        limit=page_size,
     )
+
+    is_auto_paginated = False
+    pages_fetched = 1
+    truncated = False
+    truncated_reason: Optional[str] = None
 
     if args.mock_response:
         raw_resp = json.loads(Path(args.mock_response).read_text(encoding="utf-8"))
         source_mode = f"mock:{args.mock_response}"
     else:
         base_url = C.get_video_api_base_url(args.base_url)
-        raw_resp = fetch_from_api(base_url, headers, payload)
         source_mode = f"PUT {C.build_video_clips_search_url(base_url)}"
+        if auto_paginate:
+            is_auto_paginated = True
+            raw_resp = fetch_all_from_api(
+                base_url,
+                headers,
+                payload,
+                max_pages=args.max_pages,
+                max_items=args.max_items,
+            )
+            pages_fetched = int(raw_resp.get("pages_fetched", 1))
+            truncated = bool(raw_resp.get("truncated", False))
+            truncated_reason = raw_resp.get("truncated_reason")
+        else:
+            raw_resp = fetch_from_api(base_url, headers, payload)
 
     ref_date = dt.date.fromisoformat(args.reference_date) if args.reference_date else None
     blocked_clips, blocked_patterns = load_blocklist()
@@ -238,6 +407,7 @@ def main() -> int:
     )
 
     raw_items = raw_resp.get("items", [])
+    total_remote = raw_resp.get("total", len(raw_items))
     eligible, filtered_out = filter_clips(
         raw_items,
         blocked_clips=blocked_clips,
@@ -252,7 +422,10 @@ def main() -> int:
         "source": source_mode,
         "merchant_id": merchant_id,
         "request": payload,
-        "total_remote": raw_resp.get("total", len(raw_items)),
+        "auto_paginated": is_auto_paginated,
+        "pages_fetched": pages_fetched,
+        "truncated": truncated,
+        "total_remote": total_remote,
         "fetched_count": len(raw_items),
         "eligible_count": len(eligible),
         "filtered_out_count": len(filtered_out),
@@ -260,12 +433,27 @@ def main() -> int:
         "items": eligible,
         "filtered_out": filtered_out,
     }
+    if truncated_reason:
+        result["truncated_reason"] = truncated_reason
+
+    mode_label = "auto-paginated" if is_auto_paginated else "single-page"
+    trunc_note = f", truncated={truncated_reason}" if truncated else ""
+    print(
+        f"[fetch_clips] mode={mode_label} pages={pages_fetched} "
+        f"fetched={len(raw_items)} total_remote={total_remote} "
+        f"eligible={len(eligible)} filtered_out={len(filtered_out)}{trunc_note}",
+        file=sys.stderr,
+    )
 
     if args.out:
         out_p = Path(args.out)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Saved {len(eligible)} eligible clips (filtered {len(filtered_out)}/{len(raw_items)}) -> {out_p}")
+        print(
+            f"Saved {len(eligible)} eligible clips "
+            f"(pages={pages_fetched}, fetched={len(raw_items)}, total_remote={total_remote}, "
+            f"filtered={len(filtered_out)}/{len(raw_items)}) -> {out_p}"
+        )
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

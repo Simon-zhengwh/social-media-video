@@ -23,7 +23,7 @@ description: End-to-end local video planning, visual clip scouting, data-driven 
    - **禁无真值乱写**：`references/merchant-facts.json` 中 `publishable_prices` 为空，未获当期书面确认绝不写 `$56.99` / `$49.99` / 折扣 / 臆测和牛或辣度；严守「一人一锅（One pot per person）」事实与文图字面一致。
 5. **字幕密度与 SEE JOY 品牌规范（2026-12-25 定案）**：
    - **密度下限**：14–16s 菜品/巡礼/聚餐/节庆片固定 **4–6 句完整叙事字幕**，正文（`0s` 至 `T_outro - 0.40s`）**连续无字空窗 `≤ 4.5s`**（仅 `style_mode: "cinematic_ambient"` 氛围片允许 2–3 句）；严禁为避让餐盘边缘而删空字幕；
-   - **排版与配色**：固定水平居中锚位（`UPPER_CENTER` `y>=270` 或 `LOWER_CENTER` 底边 `<=1460`，全片不左右乱飘，单行宽 `<=680px`）；使用仓内开源字体 `PlusJakartaSans-Bold.ttf` + `Lora-BoldItalic.ttf`，**奶油白 `#FFF8E0` + 浅金 `#FFD974` + 柔和深棕影 `#170B04`，零粗黑硬描边**；片尾虚化前 `0.40s` 全部退净。
+   - **排版与配色**：固定水平居中锚位（`UPPER_CENTER` `y>=270` 或 `LOWER_CENTER` 底边 `<=1460`，全片不左右乱飘，单行宽 `<=680px`）；使用仓内开源字体 `PlusJakartaSans-Bold.ttf` + `Lora-BoldItalic.ttf`，**奶油白 `#FFF8E0` + 浅金 `#FFD974` + 柔和深棕影 `#170B04`，零粗黑硬描边**；当固定锚位（如 `LOWER_CENTER`）下方恰好落在大面积亮白锅沿/白瓷碗反光区时，优先切换至另一固定居中锚位（`UPPER_CENTER`）或适当加深柔和深棕影（保持零黑描边）以确保一眼清晰可读；片尾虚化前 `0.40s` 全部退净。
 6. **简约转场 + 速度铁律 + 2.30s 官方落版**：
    - 15s 成片加 **1–2 处对标 `010` 简约转场**：`warm_gold_light_leak` / `rose_gold_light_leak`（6–10 帧，0% 纯白裁剪，配 `-18dB` 柔和气感呼啸）或 `motion_blur_push`（4–6 帧同向轻推微动模糊）；
    - 默认 `1.0x` 自然速度，**仅源片实测真帧率 `>= 50fps` 才允许慢放（`<0.95x`）**；严禁加速倒汤/下肉/提肉/蘸酱等核心食物动作；
@@ -63,17 +63,18 @@ python .agents/skills/seejoy-video-creator/scripts/doctor.py
   2. 若给的是近期官号编号（如 `#04`, `#07`, `#10`）：直接查阅 `references/brand-style-dna.md` 与 `references/ins-style-playbook.md` 对应配方；
   3. **品牌合规覆写**：无论参考片原样如何，落地时**100% 强制套用 SEE JOY 品牌规范**（开源衬线+无衬线奶油白/浅金零描边字幕、三档人脸合规、仓内商业 BGM、2.30s 虚化白圆 Logo 落版）。
 
-### Step 2：检索素材池（自动过滤冷却、互斥组与黑名单）
+### Step 2：检索素材池（自动分页拉全 + 自动过滤冷却、互斥组与黑名单）
 默认零配置直连 `PUT https://social-media.connexup-uat.net/api/video/clips/search`（带 `x-merchant-id`；`.env` 与 `VIDEO_API_KEY` 均为可选项，仅当 `VIDEO_API_KEY` 非空时附带 `x-video-api-key`，支持 `--base-url` 或 `.env` 中 `VIDEO_API_BASE_URL` 覆盖）：
 ```bash
 python .agents/skills/seejoy-video-creator/scripts/fetch_clips.py \
   --status APPROVED \
-  --limit 200 \
   --out outputs/<run>/candidates.json
 ```
-可选按需追加 `--query`、`--role`（`OPENING`/`MOVEMENT`/`RESULT`/`DETAIL`/`CONTEXT`/`DISPLAY`）、`--vertical-crop`（`NATIVE_VERTICAL`/`FIXED_CROP`）等筛选。脚本会自动剔除：
-- `ledger/blocked_clips.json` 黑名单（含 4 条漏网仿蟹柳 + `C8094`）
-- `ledger/seejoy_used_ledger.json` 中 30 天冷却期内已用 `clip_id` 与同 `group_id` 互斥片段。
+- **自动分页拉全**：未显式指定 `--limit` 且未指定 `--skip` 时（或显式加 `--all`），脚本默认按每页 `200` 条自动循环翻页拉齐线上全部符合条件的切片（一条命令直接拉全全部 488 条，无需手写 `--skip 200/400`；内置安全上限默认 50 页 / 10,000 条防死循环，并在 stderr 与摘要打印总页数、远程总数与过滤后可用条数）；
+- **单页兼容模式**：若显式传入 `--limit N` 或 `--skip K`（且未带 `--all`），则严格按单页参数请求；
+- 可选按需追加 `--query`、`--role`（`OPENING`/`MOVEMENT`/`RESULT`/`DETAIL`/`CONTEXT`/`DISPLAY`）、`--vertical-crop`（`NATIVE_VERTICAL`/`FIXED_CROP`）等筛选。脚本会自动剔除：
+  - `ledger/blocked_clips.json` 黑名单（含 4 条漏网仿蟹柳 + `C8094`）
+  - `ledger/seejoy_used_ledger.json` 中 30 天冷却期内已用 `clip_id` 与同 `group_id` 互斥片段。
 
 ### Step 3：拉 540p 预览生成探查拼图并**亲眼看图选片**
 ```bash
@@ -123,7 +124,7 @@ python .agents/skills/seejoy-video-creator/scripts/verify_and_sheet.py \
 - **当当前 Agent 客户端支持子 Agent（Orca / Claude Code / Codex / Antigravity）时（强制执行）**：
   1. 启动一个**全新无记忆、只读权限**的盲审子 Agent；
   2. **仅喂以下材料**（绝不传递你的剪辑对话与辩解）：
-     - `references/blind-qa-checklist.md`
+     - `references/blind-qa-checklist.md` 与 `references/brand-style-dna.md`（必须一并给盲审角色对照品牌规范——含字幕锚位/亮白背景对比度与 2.30s 官方落版末尾余弦淡出至 `#0C0B0D` 的正常收尾定义，避免把正常片尾淡出误报为黑帧缺陷而多跑返修）
      - `assets/authorized_models/model_male_black_tee.jpg` 与 `model_female_plaid_shawl.jpg`
      - `outputs/<run>/qa_sheet_54.jpg`、`outputs/<run>/frames/*.jpg`、`outputs/<run>/qa_metrics.json`、`outputs/<run>/timeline.json`
      - 本次需求标题、目标平台与脚本大纲
