@@ -144,9 +144,10 @@ def get_video_api_base_url(override: Optional[str] = None) -> str:
 
 
 def get_video_api_key(override: Optional[str] = None) -> Optional[str]:
-    """Resolve video API key (CLI override -> VIDEO_API_KEY -> legacy OA_VIDEO_API_KEY)."""
-    if override and override.strip():
-        return override.strip()
+    """Resolve optional video API key (CLI override -> VIDEO_API_KEY -> legacy OA_VIDEO_API_KEY)."""
+    if override is not None:
+        cleaned = override.strip()
+        return cleaned or None
     return get_env("VIDEO_API_KEY") or get_env("OA_VIDEO_API_KEY")
 
 
@@ -155,6 +156,18 @@ def get_merchant_id(override: Optional[str] = None) -> str:
     if override and override.strip():
         return override.strip()
     return get_env("SEEJOY_MERCHANT_ID") or DEFAULT_SEEJOY_MERCHANT_ID
+
+
+def build_video_api_headers(merchant_id: str, api_key: Optional[str] = None) -> Dict[str, str]:
+    """Build HTTP headers for Video Clips API; attach x-video-api-key only when non-empty."""
+    headers: Dict[str, str] = {
+        "x-merchant-id": merchant_id,
+        "Content-Type": "application/json",
+    }
+    resolved_key = get_video_api_key(api_key)
+    if resolved_key:
+        headers["x-video-api-key"] = resolved_key
+    return headers
 
 
 def build_video_clips_search_url(base_url: str) -> str:

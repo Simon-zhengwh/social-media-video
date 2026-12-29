@@ -144,12 +144,7 @@ def build_search_request(
     api_key: Optional[str] = None,
 ) -> Tuple[Dict[str, str], Dict[str, Any]]:
     """Build exact HTTP headers and JSON payload for PUT {VIDEO_API_BASE_URL}/api/video/clips/search."""
-    resolved_key = C.get_video_api_key(api_key) or ""
-    headers = {
-        "x-video-api-key": resolved_key,
-        "x-merchant-id": merchant_id,
-        "Content-Type": "application/json",
-    }
+    headers = C.build_video_api_headers(merchant_id=merchant_id, api_key=api_key)
     payload: Dict[str, Any] = {
         "merchant_id": merchant_id,
         "skip": max(0, int(skip)),
@@ -177,10 +172,13 @@ def build_search_request(
 def fetch_from_api(base_url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
     import httpx
 
-    if not headers.get("x-video-api-key") or "replace-with" in headers["x-video-api-key"]:
-        raise RuntimeError("Missing valid VIDEO_API_KEY in .env or environment (legacy OA_VIDEO_API_KEY also supported).")
+    req_headers = {
+        k: v
+        for k, v in headers.items()
+        if not (k.lower() == "x-video-api-key" and not str(v or "").strip())
+    }
     url = C.build_video_clips_search_url(base_url)
-    resp = httpx.put(url, headers=headers, json=payload, timeout=timeout)
+    resp = httpx.put(url, headers=req_headers, json=payload, timeout=timeout)
     if resp.status_code != 200:
         raise RuntimeError(f"PUT {url} failed with HTTP {resp.status_code}: {resp.text[:300]}")
     return resp.json()

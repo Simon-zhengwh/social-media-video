@@ -30,7 +30,7 @@ def main() -> int:
     parser.add_argument(
         "--check-api",
         action="store_true",
-        help="Also test live connectivity to PUT {VIDEO_API_BASE_URL}/api/video/clips/search using .env credentials.",
+        help="Also test live connectivity to PUT {VIDEO_API_BASE_URL}/api/video/clips/search (works zero-config without .env or VIDEO_API_KEY).",
     )
     parser.add_argument(
         "--base-url",
@@ -159,56 +159,48 @@ def main() -> int:
         f"SKILL.md + {len(ref_files)} references present" if not missing_refs else f"Missing: {missing_refs}",
     )
 
-    # 10. .env status (informational unless --check-api)
+    # 10. Video API config & optional live connectivity check (.env and VIDEO_API_KEY are optional)
     env_file = C.get_repo_root() / ".env"
     base_url = C.get_video_api_base_url(args.base_url)
     api_key = C.get_video_api_key()
     merchant_id = C.get_merchant_id()
+    auth_mode = "x-video-api-key attached" if api_key else "no API key (optional)"
     if args.check_api:
-        if not base_url or not api_key or "replace-with" in api_key:
-            check_item(
-                results,
-                "video_api_connectivity",
-                False,
-                "Missing valid VIDEO_API_BASE_URL or VIDEO_API_KEY in .env (legacy OA_API_BASE_URL/OA_VIDEO_API_KEY also supported)",
-            )
-        else:
-            try:
-                import httpx
+        try:
+            import httpx
 
-                url = C.build_video_clips_search_url(base_url)
-                headers = {
-                    "x-video-api-key": api_key,
-                    "x-merchant-id": merchant_id,
-                    "Content-Type": "application/json",
-                }
-                payload = {
-                    "merchant_id": merchant_id,
-                    "status": "APPROVED",
-                    "skip": 0,
-                    "limit": 1,
-                }
-                resp = httpx.put(url, headers=headers, json=payload, timeout=15.0)
-                if resp.status_code == 200:
-                    body = resp.json()
-                    check_item(
-                        results,
-                        "video_api_connectivity",
-                        True,
-                        f"PUT {url} -> 200 OK (total={body.get('total')}, returned={len(body.get('items', []))})",
-                    )
-                else:
-                    check_item(
-                        results,
-                        "video_api_connectivity",
-                        False,
-                        f"PUT {url} -> HTTP {resp.status_code}: {resp.text[:160]}",
-                    )
-            except Exception as exc:
-                check_item(results, "video_api_connectivity", False, f"Request error: {exc}")
+            url = C.build_video_clips_search_url(base_url)
+            headers = C.build_video_api_headers(merchant_id=merchant_id, api_key=api_key)
+            payload = {
+                "merchant_id": merchant_id,
+                "status": "APPROVED",
+                "skip": 0,
+                "limit": 1,
+            }
+            resp = httpx.put(url, headers=headers, json=payload, timeout=15.0)
+            if resp.status_code == 200:
+                body = resp.json()
+                check_item(
+                    results,
+                    "video_api_connectivity",
+                    True,
+                    f"PUT {url} ({auth_mode}) -> 200 OK (total={body.get('total')}, returned={len(body.get('items', []))})",
+                )
+            else:
+                check_item(
+                    results,
+                    "video_api_connectivity",
+                    False,
+                    f"PUT {url} ({auth_mode}) -> HTTP {resp.status_code}: {resp.text[:160]}",
+                )
+        except Exception as exc:
+            check_item(results, "video_api_connectivity", False, f"Request error: {exc}")
     else:
-        env_msg = ".env configured" if env_file.is_file() else ".env not created yet (copy .env.example -> .env when ready for live API)"
-        print(f"[INFO] {'env_config':24s} | {env_msg} (use --check-api to test live {C.build_video_clips_search_url(base_url)})")
+        env_msg = ".env detected (optional overrides active)" if env_file.is_file() else "zero-config defaults active (.env & VIDEO_API_KEY optional)"
+        print(
+            f"[INFO] {'env_config':24s} | {env_msg}; endpoint={C.build_video_clips_search_url(base_url)}, "
+            f"merchant={merchant_id}, auth={auth_mode} (use --check-api to test live)"
+        )
 
     all_ok = all(ok for _, ok, _ in results)
     if args.json:

@@ -9,5 +9,5 @@ This repository is a cross-platform (macOS + Windows) AI video production toolki
   - Independent blind QA two-way gate: `.agents/skills/seejoy-video-creator/references/blind-qa-checklist.md`
   - Merchant factual truth table: `.agents/skills/seejoy-video-creator/references/merchant-facts.json`
   - Render timeline contract: `.agents/skills/seejoy-video-creator/references/timeline-schema.json`
-- **Video Clips API**: Configured via `.env` (`VIDEO_API_BASE_URL=https://social-media.connexup-uat.net`, `VIDEO_API_KEY`, `SEEJOY_MERCHANT_ID=f0750173-0113-464d-bb90-cbebb9c08ba7`), calling `PUT /api/video/clips/search` with `x-video-api-key` and `x-merchant-id` headers.
+- **Video Clips API (zero-config by default)**: Works out of the box without `.env` using `https://social-media.connexup-uat.net` and `SEEJOY_MERCHANT_ID=f0750173-0113-464d-bb90-cbebb9c08ba7`, calling `PUT /api/video/clips/search` with `x-merchant-id`. `.env` (`VIDEO_API_BASE_URL`, `VIDEO_API_KEY`, `SEEJOY_MERCHANT_ID`) is completely optional; `x-video-api-key` is attached only when `VIDEO_API_KEY` is non-empty.
 - **Hard guardrails**: Never hardcode local paths, never mix copyrighted social-media audio into `assets/bgm/`, never commit `.env`/`.cache/`/`outputs/`, and always run `doctor.py` + visual scouting + `verify_and_sheet.py` + blind QA before delivery.

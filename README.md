@@ -6,12 +6,13 @@
 
 ---
 
-## 3 步极简上手（macOS / Windows 通用）
+## 2 步极简上手（零 `.env` 配置，macOS / Windows 通用）
 
-### 第 1 步：安装 FFmpeg 与 Python 依赖
+### 第 1 步：`git clone` 并安装 FFmpeg 与 Python 依赖
 
 **macOS（Homebrew）**
 ```bash
+git clone <repo-url> social-media-video && cd social-media-video
 brew install ffmpeg python@3.12
 python3 -m venv .venv
 source .venv/bin/activate
@@ -20,34 +21,25 @@ pip install -r requirements.txt
 
 **Windows（PowerShell）**
 ```powershell
+git clone <repo-url> social-media-video; cd social-media-video
 winget install Gyan.FFmpeg
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### 第 2 步：填写本地 `.env`
-
-```bash
-cp .env.example .env
-```
-编辑 `.env`，填入团队分配的接口地址与视频接口 Key（`.env` 已被 `.gitignore` 强忽略，绝不会被提交）：
-```env
-VIDEO_API_BASE_URL=https://social-media.connexup-uat.net
-VIDEO_API_KEY=<向负责人获取>
-SEEJOY_MERCHANT_ID=f0750173-0113-464d-bb90-cbebb9c08ba7
-```
-
-### 第 3 步：一键环境体检
+### 第 2 步：一键环境体检即可开剪
 
 ```bash
 # 本地离线体检（Python / FFmpeg / 依赖 / 字体 / Logo / 白名单照 / BGM / 台账）
 python .agents/skills/seejoy-video-creator/scripts/doctor.py
 
-# 带视频素材接口连通性体检（验证 PUT https://social-media.connexup-uat.net/api/video/clips/search）
+# 带视频素材接口连通性体检（免 .env 默认直连 PUT https://social-media.connexup-uat.net/api/video/clips/search）
 python .agents/skills/seejoy-video-creator/scripts/doctor.py --check-api
 ```
-全部项显示 `[PASS]` 即可开始出片。
+全部项显示 `[PASS]` 即可直接开剪。
+
+> **零配置说明**：`.env` 与 `VIDEO_API_KEY` 均为**可选项**，平时无需配置。未创建 `.env` 时脚本默认直连 `https://social-media.connexup-uat.net` 与 SEE JOY 默认商户 ID（`f0750173-0113-464d-bb90-cbebb9c08ba7`），且不附带 `x-video-api-key` 请求头。仅当需要切换接口地址、商户 ID 或后续启用鉴权 Key 时，再执行 `cp .env.example .env` 按需覆盖（`.env` 已被 `.gitignore` 强忽略，绝不会被提交）。
 
 ---
 

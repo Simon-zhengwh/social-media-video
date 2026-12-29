@@ -45,7 +45,7 @@ description: End-to-end local video planning, visual clip scouting, data-driven 
 git pull --rebase
 python .agents/skills/seejoy-video-creator/scripts/doctor.py
 ```
-若需线上拉素材，补跑 `doctor.py --check-api` 确认 `.env` 中 `VIDEO_API_BASE_URL`（默认 `https://social-media.connexup-uat.net`）/ `VIDEO_API_KEY` / `SEEJOY_MERCHANT_ID` 正常连通 `PUT /api/video/clips/search`。
+若需线上拉素材，补跑 `doctor.py --check-api` 确认连通 `PUT /api/video/clips/search`（默认零配置免 `.env` 直连 `https://social-media.connexup-uat.net` 与 SEE JOY 默认商户 ID；`.env` 与 `VIDEO_API_KEY` 均为可选项，仅在 `VIDEO_API_KEY` 非空时附带 `x-video-api-key` 请求头）。
 
 ### Step 1：需求拆解与创意策划（支持双入口）
 
@@ -64,7 +64,7 @@ python .agents/skills/seejoy-video-creator/scripts/doctor.py
   3. **品牌合规覆写**：无论参考片原样如何，落地时**100% 强制套用 SEE JOY 品牌规范**（开源衬线+无衬线奶油白/浅金零描边字幕、三档人脸合规、仓内商业 BGM、2.30s 虚化白圆 Logo 落版）。
 
 ### Step 2：检索素材池（自动过滤冷却、互斥组与黑名单）
-默认请求 `PUT https://social-media.connexup-uat.net/api/video/clips/search`（带 `x-video-api-key` + `x-merchant-id`，支持 `--base-url` 或 `.env` 中 `VIDEO_API_BASE_URL` 覆盖）：
+默认零配置直连 `PUT https://social-media.connexup-uat.net/api/video/clips/search`（带 `x-merchant-id`；`.env` 与 `VIDEO_API_KEY` 均为可选项，仅当 `VIDEO_API_KEY` 非空时附带 `x-video-api-key`，支持 `--base-url` 或 `.env` 中 `VIDEO_API_BASE_URL` 覆盖）：
 ```bash
 python .agents/skills/seejoy-video-creator/scripts/fetch_clips.py \
   --status APPROVED \
